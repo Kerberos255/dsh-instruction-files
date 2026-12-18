@@ -106,7 +106,8 @@ export function applyWorkspacePrompt(ctx, config, native) {
       const identity = !identityFile ? undefined
         : !identityAsIdentity ? { name: 'identity.md', bytes: identityBytes, injected: false, reason: 'disabled' }
           : state.identityText ? { name: 'identity.md', bytes: identityBytes, injected: true }
-            : { name: 'identity.md', bytes: identityBytes, injected: false, reason: 'too-large' };
+            : identityCandidate ? { name: 'identity.md', bytes: identityBytes, injected: false, reason: 'too-large' }
+              : { name: 'identity.md', bytes: identityBytes, injected: false, reason: 'empty' };
       const present = new Set([...observed.values()].map(file => path.basename(file.absolutePath).toLowerCase()));
       // Switched off means "not wanted": only an enabled file can be reported missing.
       const missing = [], optionalMissing = [];

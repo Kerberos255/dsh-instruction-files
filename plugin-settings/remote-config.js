@@ -38,8 +38,8 @@ export class PluginConfig extends TypertRemoteService {
     if (this.configFile.closed) throw new RemoteError('plugin-config/unavailable', '插件已停用', {});
     if (kind === 'embedding') return this.embeddingCatalog ? await this.embeddingCatalog() : { groups: [] };
     if (kind !== 'chat') throw new RemoteError('plugin-config/invalid-model-kind', '模型目录类型无效', {});
-    const native = this.settingsContext.get('sessionController');
-    return native ? await native.modelCatalog() : { groups: [] };
+    const native = this.settingsContext.get('modelController');
+    return native ? await native.catalog() : { groups: [] };
   }
   setConfig(value, revision) {
     try { this.configFile.save(value, revision); return this.getConfig(); }

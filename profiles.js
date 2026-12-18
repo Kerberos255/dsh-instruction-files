@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { load } from 'js-yaml';
-import { entryListSchema } from '@deepseek-ai/cordis-plugin-include';
+import { parseEntryYaml } from '@deepseek-ai/cordis-plugin-include';
 import { Remote, RemoteError } from '@deepseek-ai/dsh-typert-protocol';
 import { setSandboxMode } from '@deepseek-ai/dsh-sandbox-policy';
 import { setApprovalPolicy } from '@deepseek-ai/dsh-user-approval';
@@ -53,7 +52,7 @@ export class InstructionSettings extends PluginConfig {
           const directory = canonical(profile.workspace);
           await scope.workspaceRegistry.create(directory, profile.name);
           if(profile.preset!=='agent'&&!this.roles.has(profile.preset)){
-            composition??=load((await scope.agentPresets.readDocument('agent')).content,{schema:entryListSchema});
+            composition??=parseEntryYaml((await scope.agentPresets.readDocument('agent')).content);
             const dispose=await scope.agentPresets.register({id:profile.preset,name:profile.name,description:'从工作区指令文件读取人设与规则。',order:10,plugins:composition});
             this.roles.set(profile.preset,{name:profile.name,dispose});
           }
@@ -76,7 +75,7 @@ export class InstructionSettings extends PluginConfig {
     let directory;
     try { directory = canonical(profile.workspace); } catch { return; }
     if (!samePath(directory, header.cwd)) return;
-    const state = this.context.get('sessionProjections')?.stateOf(session, 'modelSelection');
+    const state = session.readonlyView?.().getState?.('modelSelection')?.value;
     if (profile.model && state && !state.pending && !state.lastUsed) {
       const selected = { provider: profile.modelProvider, model: profile.model };
       session.append('model/selection', selected);
@@ -100,7 +99,7 @@ export class InstructionSettings extends PluginConfig {
     // Keep the legacy request bridge only on hosts without Agent.model.
     let assembled;
     agent.ctx.on('system-prompt/assemble', async (_value, context, next) => {
-      const state = this.context.get('sessionProjections')?.stateOf(agent.session, 'modelSelection');
+      const state = agent.session.readonlyView?.().getState?.('modelSelection')?.value;
       assembled = !agent.session.requestHeader() && sameModel(state?.pending, selected) ? selected : undefined;
       const snapshot = assembled, result = await next();
       context.signal?.throwIfAborted();
